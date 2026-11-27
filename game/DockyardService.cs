@@ -6,38 +6,7 @@ public partial class Faultline
 {
     private void BuildServiceShed()
     {
-        Scenery shed = FixedObject("Maintenance shed", new Vector3(37.1f, 0, 2.05f), shutters);
-        SolidPart(shed, new Vector3(0, 5.35f, 0), new Vector3(19.6f, 0.28f, 21.1f), cladding.Skin);
-        SolidPart(shed, new Vector3(9.60f, 2.62f, 0), new Vector3(0.34f, 5.24f, 20.8f));
-        for (int end = -1; end <= 1; end += 2)
-        {
-            SolidPart(shed, new Vector3(3.98f, 2.56f, end * 10.37f), new Vector3(11.12f, 5.12f, 0.31f));
-            SolidPart(shed, new Vector3(-5.55f, 4.69f, end * 10.37f), new Vector3(7.9f, 1.13f, 0.31f));
-        }
-        SolidPart(shed, new Vector3(-9.67f, 4.91f, 0), new Vector3(0.23f, 0.84f, 21.2f), steel.Cut);
-        YardDetail(shed.Visual, new Vector3(-9.81f, 4.56f, 0), new Vector3(0.027f, 0.062f, 20.42f), warmBeacon);
-        YardLabel(shed.Visual, "02    /    MAINTENANCE", new Vector3(-9.82f, 5.01f, -1.25f), 0.021f,
-            new Color("#e9d9c5"), new Vector3(0, -90, 0));
-        for (int bay = 0; bay < 4; bay++)
-        {
-            float z = -7.75f + 6.55f * bay;
-            Scenery column = FixedObject("Service stanchion", new Vector3(27.57f, 0, z), steel);
-            SolidPart(column, new Vector3(0, 2.63f, 0), new Vector3(0.32f, 5.26f, 0.35f));
-            SolidPart(column, new Vector3(0, 0.22f, 0), new Vector3(0.66f, 0.44f, 0.65f), concrete.Skin);
-            YardDetail(column.Visual, new Vector3(-0.169f, 0.69f, 0), new Vector3(0.032f, 0.55f, 0.18f), dockStripe);
-            YardDetail(shed.Visual, new Vector3(-0.15f, 5.04f, z - 2.05f), new Vector3(18.8f, 0.26f, 0.34f), steel.Skin);
-            if (bay < 3)
-            {
-                ShedStrip(shed.Visual, new Vector3(-4.85f, 4.76f, z + 2.34f), LampAmber);
-                ShedStrip(shed.Visual, new Vector3(4.42f, 4.76f, z + 2.34f), LampBlue);
-                PaintLine(new Vector3(33.25f, 0, z + 1.18f), 10.3f, 0.075f, dockStripe);
-                YardLabel(dockyard, $"BAY {bay + 1:00}", new Vector3(29.3f, 0.009f, z + 3.45f), 0.019f,
-                    new Color("#d1baa0"), new Vector3(-90, 0, -90));
-            }
-        }
-
-        BuildHangingChain("Bay 02 load chain", shed.Visual, shed.Body, new Vector3(33.90f, 4.78f, -3.25f), 14, 0.14f);
-        BuildHangingChain("Bay 03 load chain", shed.Visual, shed.Body, new Vector3(36.15f, 4.78f, 3.30f), 13, -0.35f);
+        BuildServiceShell();
 
         for (int i = 0; i < 5; i++)
         {
@@ -83,6 +52,87 @@ public partial class Faultline
         BuildServiceCurtain();
     }
 
+    private void BuildServiceShell()
+    {
+        const float firstRafter = -7.75f, baySpacing = 6.55f, rafterBottom = 4.91f;
+        const float frontX = 27.57f, rearX = 46.36f, footingHeight = 0.44f;
+        Piece[] rearPosts = new Piece[4], rafters = new Piece[4];
+        for (int frame = 0; frame < rafters.Length; frame++)
+        {
+            float z = firstRafter + baySpacing * frame;
+            FixedBox("Service column footing", new Vector3(frontX, footingHeight * 0.5f, z),
+                new Vector3(0.66f, footingHeight, 0.65f), concrete);
+            float frontCenter = (rafterBottom + footingHeight) * 0.5f;
+            Piece front = Box("Service stanchion", new Vector3(frontX, frontCenter, z),
+                new Vector3(0.32f, rafterBottom - footingHeight, 0.35f), steel);
+            YardDetail(front.Visual, new Vector3(-0.169f, 0.69f - frontCenter, 0),
+                new Vector3(0.032f, 0.49f, 0.18f), dockStripe);
+            rearPosts[frame] = Box("Service rear stanchion", new Vector3(rearX, rafterBottom * 0.5f, z),
+                new Vector3(0.32f, rafterBottom, 0.35f), steel);
+            rafters[frame] = Box("Service rafter", new Vector3((frontX + rearX) * 0.5f, 5.04f, z),
+                new Vector3(rearX - frontX + 0.32f, 0.26f, 0.34f), steel);
+            Attach(rafters[frame], 2, front, rearPosts[frame]);
+        }
+
+        float[] bayEdges = [-8.5f, firstRafter + baySpacing, firstRafter + 2 * baySpacing, 12.6f];
+        for (int bay = 0; bay < bayEdges.Length - 1; bay++)
+        {
+            float middle = (bayEdges[bay] + bayEdges[bay + 1]) * 0.5f;
+            float length = bayEdges[bay + 1] - bayEdges[bay];
+            float z = firstRafter + baySpacing * bay;
+            Piece rear = WarehousePanel("Maintenance rear wall", new Vector3(46.70f, 2.60f, middle),
+                new Vector3(0.34f, 5.20f, length - 0.025f), Vector3.Right);
+            Attach(rear, 2, rearPosts[bay], rearPosts[bay + 1]);
+            Piece fascia = Box("Maintenance fascia", new Vector3(27.265f, 4.91f, middle),
+                new Vector3(0.23f, 0.84f, length - 0.025f), steel with { Skin = steel.Cut });
+            Attach(fascia, 2, rafters[bay], rafters[bay + 1]);
+            YardDetail(fascia.Visual, new Vector3(-0.14f, -0.35f, 0),
+                new Vector3(0.027f, 0.062f, length - 0.2f), warmBeacon);
+            if (bay == 1)
+                YardLabel(fascia.Visual, "02    /    MAINTENANCE", new Vector3(-0.15f, 0.10f, 0), 0.019f,
+                    new Color("#e9d9c5"), new Vector3(0, -90, 0));
+
+            for (int strip = 0; strip < 4; strip++)
+            {
+                const float width = 4.90f;
+                Piece roof = WarehousePanel("Maintenance roof panel",
+                    new Vector3(37.1f + (strip - 1.5f) * width, 5.35f, middle),
+                    new Vector3(width - 0.025f, 0.28f, length - 0.025f), Vector3.Up);
+                Attach(roof, 2, rafters[bay], rafters[bay + 1]);
+                if (strip == 1) ShedStrip(roof, new Vector3(33.25f, 4.76f, z + 4.39f), LampAmber);
+                if (strip == 2) ShedStrip(roof, new Vector3(41.05f, 4.76f, z + 4.39f), LampBlue);
+                if (strip == 1 && bay == 0) MountChain(roof, "Bay 02 load chain", new Vector3(33.90f, 4.78f, -3.25f), 14, 0.14f);
+                if (strip == 1 && bay == 1) MountChain(roof, "Bay 03 load chain", new Vector3(36.15f, 4.78f, 3.30f), 13, -0.35f);
+            }
+
+            PaintLine(new Vector3(33.25f, 0, z + 1.18f), 10.3f, 0.075f, dockStripe);
+            YardLabel(dockyard, $"BAY {bay + 1:00}", new Vector3(29.3f, 0.009f, z + 3.45f), 0.019f,
+                new Color("#d1baa0"), new Vector3(-90, 0, -90));
+        }
+
+        for (int end = -1; end <= 1; end += 2)
+        {
+            float z = 2.05f + end * 10.37f;
+            Piece rafter = end < 0 ? rafters[0] : rafters[^1];
+            for (int panel = 0; panel < 2; panel++)
+            {
+                Piece wall = WarehousePanel("Maintenance end wall", new Vector3(38.27f + panel * 5.50f, 2.56f, z),
+                    new Vector3(5.475f, 5.12f, 0.31f), Vector3.Back);
+                Attach(wall, 1, rafter);
+            }
+            Piece header = WarehousePanel("Maintenance end header", new Vector3(31.55f, 4.69f, z),
+                new Vector3(7.9f, 1.13f, 0.31f), Vector3.Back);
+            Attach(header, 1, rafter);
+        }
+
+        void MountChain(Piece roof, string name, Vector3 anchor, int links, float yaw)
+        {
+            YardDetail(roof.Visual, roof.Visual.ToLocal(anchor) + Vector3.Up * 0.27f,
+                new Vector3(0.12f, 0.33f, 0.12f), steel.Skin);
+            BuildHangingChain(name, roof.Visual, roof.Body, anchor, links, yaw);
+        }
+    }
+
     private void StockedRack(Vector3 at, int bay)
     {
         const float height = 2.22f, yaw = -Mathf.Pi * 0.5f;
@@ -120,20 +170,27 @@ public partial class Faultline
         if (toolStation) OutfitWorkbench(bench, yaw);
     }
 
-    private void ShedStrip(Node3D roof, Vector3 at, Color tint)
+    private void ShedStrip(Piece roof, Vector3 worldPosition, Color tint)
     {
-        YardDetail(roof, at, new Vector3(1.75f, 0.13f, 0.24f), steel.Skin);
-        YardDetail(roof, at - Vector3.Up * 0.075f, new Vector3(1.66f, 0.025f, 0.185f),
-            tint == LampAmber ? lamp : coldBeacon, shadow: false);
         if (smoke) return;
-        roof.AddChild(new SpotLight3D
+        Vector3 at = roof.Visual.ToLocal(worldPosition);
+        YardDetail(roof.Visual, at, new Vector3(1.75f, 0.13f, 0.24f), steel.Skin);
+        for (int side = -1; side <= 1; side += 2)
+            YardDetail(roof.Visual, at + new Vector3(side * 0.67f, 0.24f, 0), new Vector3(0.05f, 0.42f, 0.05f), steel.Skin);
+
+        Node3D lighting = new() { Name = "Service strip light" };
+        roof.Visual.AddChild(lighting);
+        roof.BuiltInLighting = lighting;
+        YardDetail(lighting, at - Vector3.Up * 0.075f, new Vector3(1.66f, 0.025f, 0.185f),
+            tint == LampAmber ? lamp : coldBeacon, shadow: false);
+        lighting.AddChild(new SpotLight3D
         {
             Position = at - Vector3.Up * 0.11f, Rotation = new Vector3(-Mathf.Pi * 0.5f, 0, 0),
             LightColor = tint, SpotAngle = 55, SpotRange = 8.9f, SpotAttenuation = 0.82f, SpotAngleAttenuation = 0.68f,
             LightEnergy = tint == LampAmber ? 4.9f : 4.2f, LightVolumetricFogEnergy = 0.31f
         });
         if (tint == LampAmber)
-            AddLightShaft(roof, at + Vector3.Down * 0.13f, at + new Vector3(0.12f, -4.59f, -0.33f),
+            AddLightShaft(lighting, at + Vector3.Down * 0.13f, at + new Vector3(0.12f, -4.59f, -0.33f),
                 new Vector2(1.48f, 1.13f), new Color("#ffd19e"), 0.028f);
     }
 

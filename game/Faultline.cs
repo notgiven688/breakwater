@@ -748,7 +748,26 @@ public partial class Faultline : Node3D
                 smokePhase++;
             }
         }
-        if (smokePhase <= 2 && clock > 4.8f)
+        if (smokePhase == 2 && clock > 2.2f)
+        {
+            Transform3D savedPose = cameraPose;
+            cameraPose = new Transform3D(Basis.Identity, new Vector3(25.1f, 1.65f, 11.90f))
+                .LookingAt(new Vector3(27.57f, 1.65f, 11.90f), Vector3.Up);
+            if (Aim()?.Target is not { Name: "Service stanchion", Anchored: true } post)
+            {
+                SmokeFailure("The maintenance shed's front stanchion could not be targeted.");
+                return;
+            }
+            Shoot();
+            cameraPose = savedPose;
+            if (!post.Queued)
+            {
+                SmokeFailure("A close shotgun hit did not queue the maintenance stanchion for fracture.");
+                return;
+            }
+            smokePhase++;
+        }
+        if (smokePhase <= 3 && clock > 4.8f)
         {
             bool finite = pieces.All(piece => View(piece.Body.Position).IsFinite() && View(piece.Body.Velocity).IsFinite());
             if (!HasSolidCustomsFloor() || fractures < 20 || totalShards < 120 || liveDebris > DebrisLimit ||
@@ -765,6 +784,15 @@ public partial class Faultline : Node3D
                 SmokeFailure("The sentry ragdoll did not settle into finite motion after impact.");
                 return;
             }
+            if (Ray(new Vector3(29.1f, 6.1f, 9), Vector3.Down, 1.1f) != null ||
+                Ray(new Vector3(29.1f, 6.1f, -4.1f), Vector3.Down, 1.1f)?.Target is not
+                    { Name: "Maintenance roof panel", Anchored: true } ||
+                Ray(new Vector3(29.5f, 1, -5.25f), Vector3.Down, 1.1f)?.Fixed is not { Name: "Dock paving" })
+            {
+                SmokeFailure("Maintenance shed damage did not leave a local roof opening with intact paving.");
+                return;
+            }
+            GD.Print("FAULTLINE maintenance: a shotgun hit dropped the supported roof bay and left the far bay and paving intact.");
             GD.Print($"FAULTLINE sentry: a moving target became a {bodies.Length}-body Jitter2 ragdoll.");
             GD.Print($"FAULTLINE smoke: originals={originalTotal}, fractures={fractures}, shards={totalShards}, " +
                 $"debris={liveDebris}, released={released}, generation={deepestGeneration}");
@@ -775,10 +803,10 @@ public partial class Faultline : Node3D
                 SmokeFailure("Reset did not restore the arena.");
                 return;
             }
-            smokePhase = 3;
+            smokePhase = 4;
             StartWipe();
         }
-        if (smokePhase == 3 && clock > 4.0f)
+        if (smokePhase == 4 && clock > 4.0f)
         {
             if (intact != 0 || originalFractures != originalTotal || liveDebris != debris.Count || liveDebris > DebrisLimit)
             {
@@ -796,7 +824,7 @@ public partial class Faultline : Node3D
                 SmokeFailure("Loose props did not survive full demolition as dynamic bodies.");
                 return;
             }
-            smokePhase = 4;
+            smokePhase = 5;
             GD.Print($"FAULTLINE full demolition: fractured every original piece ({originalFractures}/{originalTotal}).");
             GD.Print($"FAULTLINE dockyard: {fixedProps} fixed props, with intact customs floor, paving and container after demolition.");
             GD.Print($"FAULTLINE loose props: {looseProps.Count} intact movable props after demolition.");
@@ -847,7 +875,7 @@ public partial class Faultline : Node3D
     {
         GD.PushError($"{message} originals={originalTotal}, fractures={fractures}, shards={totalShards}, " +
             $"released={released}, generation={deepestGeneration}");
-        smokePhase = 4;
+        smokePhase = 5;
         GetTree().Quit(1);
     }
 
