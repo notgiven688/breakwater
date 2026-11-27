@@ -21,7 +21,8 @@ public partial class Faultline
     private static readonly Vector3 CurtainCenter = new(27.61f, 0, 8.61f);
     private static readonly Vector3 ClothInteractorParking = CurtainCenter + Vector3.Up * 9;
 
-    private sealed class ClothInteractor { }
+    private sealed record ClothInteractor(bool CurtainOnly = false);
+    private sealed class CurtainCloth(World world) : SoftBody(world);
 
     private sealed class DepotCollisionFilter(World world, SentryFilter sentries) : IBroadPhaseFilter
     {
@@ -50,7 +51,7 @@ public partial class Faultline
     private RigidBody? clothInteractor;
     private bool curtainShowcase, curtainSmoke;
     private int curtainSmokeStage;
-    private float curtainMaxDeflection, curtainSmokeAt;
+    private float curtainMaxDeflection, curtainSmokeAt, curtainTruckClearedAt;
     private bool CurtainCloseup => curtainShowcase && clock >= 2.83f;
 
     private static bool DepotPairFilter(IDynamicTreeProxy first, IDynamicTreeProxy second)
@@ -58,9 +59,18 @@ public partial class Faultline
         if (first is RigidBodyShape { RigidBody.Tag: ChainLink a } &&
             second is RigidBodyShape { RigidBody.Tag: ChainLink b } && a.Chain == b.Chain &&
             Math.Abs(a.Index - b.Index) == 1) return false;
-        if (first is RigidBodyShape { RigidBody.Tag: ClothInteractor }) return second is SoftBodyShape;
-        if (second is RigidBodyShape { RigidBody.Tag: ClothInteractor }) return first is SoftBodyShape;
-        if (first is SoftBodyShape && second is SoftBodyShape) return false;
+        if (first is SoftBodyShape) (first, second) = (second, first);
+        if (second is SoftBodyShape soft)
+        {
+            return first is RigidBodyShape rigid && rigid.RigidBody.Tag switch
+            {
+                Truck => soft.SoftBody is not CurtainCloth,
+                ClothInteractor { CurtainOnly: true } => soft.SoftBody is CurtainCloth,
+                _ => true
+            };
+        }
+        if (first is RigidBodyShape { RigidBody.Tag: ClothInteractor } ||
+            second is RigidBodyShape { RigidBody.Tag: ClothInteractor }) return false;
         return DynamicTreeCollisionFilter.Filter(first, second);
     }
 
@@ -92,7 +102,7 @@ public partial class Faultline
         Shader? shader = smoke ? null : GD.Load<Shader>("res://service_curtain.gdshader");
         for (int side = -1; side <= 1; side += 2)
         {
-            var body = new SoftBody(world);
+            var body = new CurtainCloth(world);
             for (int row = 0; row <= CurtainRows; row++)
             for (int column = 0; column <= CurtainColumns; column++)
             {
@@ -271,6 +281,27 @@ public partial class Faultline
         clothInteractor.SetActivationState(true);
     }
 
+    private RigidBody BuildTruckCurtainInteractor(RigidBody truck)
+    {
+        // One sloped surface lets the curtain slide over either end of the truck.
+        var corners = new List<JVector>(12);
+        foreach (float side in new[] { -1f, 1f })
+        foreach (float end in new[] { -1f, 1f })
+        {
+            corners.Add(new JVector(side * 1.10f, 0.08f - TruckCenterHeight, end * 2.24f));
+            corners.Add(new JVector(side * 1.10f, 0.55f - TruckCenterHeight, end * 2.24f));
+            corners.Add(new JVector(side * 0.95f, 2.68f - TruckCenterHeight, end * 0.83f));
+        }
+        RigidBody interactor = world.CreateRigidBody();
+        interactor.Position = truck.Position;
+        interactor.Orientation = truck.Orientation;
+        interactor.MotionType = MotionType.Kinematic;
+        interactor.Tag = new ClothInteractor(CurtainOnly: true);
+        interactor.Friction = 0;
+        interactor.AddShape(new PointCloudShape(corners));
+        return interactor;
+    }
+
     private void SetCurtainScenarioStart()
     {
         PlacePlayer(CurtainCenter - Vector3.Right * 3.72f + Vector3.Up * YardCheckpoint.Y, resetLook: false);
@@ -295,7 +326,7 @@ public partial class Faultline
 
     private void RunCurtainSmoke(float delta)
     {
-        if (clock is > 0.25f and < 2.55f) SlidePlayer(Vector3.Right * (delta * 2.55f));
+        if (curtainSmokeStage == 0 && clock is > 0.25f and < 2.55f) SlidePlayer(Vector3.Right * (delta * 2.55f));
         switch (curtainSmokeStage)
         {
             case 0:
@@ -346,22 +377,30 @@ public partial class Faultline
                 break;
 
             case 2 when clock >= curtainSmokeAt + 1.15f:
-                bool pinsHeld = curtain.All(panel => panel.Body.Vertices.Take(CurtainStride)
-                    .All(vertex => Mathf.Abs(vertex.Position.Y - CurtainTop) < 0.025f));
-                if (!pinsHeld || curtain.Any(panel => panel.Body.Vertices.Any(vertex => !View(vertex.Position).IsFinite())))
+                if (!CurtainPinsHeld() || curtain.Any(panel => panel.Body.Vertices.Any(vertex => !View(vertex.Position).IsFinite())))
                 {
                     CurtainSmokeFailure("Curtain pins or vertices became unstable after impacts.");
                     return;
                 }
 
                 float peak = curtainMaxDeflection;
-                ResetArena();
+                StartTruckCurtainPass(reverse: false);
                 if (curtain.Count != 2 || curtain.Any(panel => panel.Body.Shapes.Count != CurtainColumns * CurtainRows * 2))
                 {
                     CurtainSmokeFailure("Arena reset did not recreate both cloth meshes.");
                     return;
                 }
-                GD.Print($"FAULTLINE curtain smoke passed: {peak:F2} m walk-through flex, shot and blast response, shot passthrough, fixed pins and reset.");
+                GD.Print($"FAULTLINE curtain: {peak:F2} m walk-through flex, shot and blast response, shot passthrough, fixed pins and reset.");
+                break;
+
+            case 3:
+                if (!CheckTruckCurtainPass()) return;
+                StartTruckCurtainPass(reverse: true);
+                break;
+
+            case 4:
+                if (!CheckTruckCurtainPass()) return;
+                GD.Print("FAULTLINE curtain smoke passed: the truck cleared the curtain in forward and reverse, and the panels settled.");
                 GetTree().Quit();
                 return;
 
@@ -370,6 +409,52 @@ public partial class Faultline
         }
         curtainSmokeAt = clock;
         curtainSmokeStage++;
+    }
+
+    private bool CurtainPinsHeld() => curtain.All(panel => panel.Body.Vertices.Take(CurtainStride)
+        .All(vertex => Mathf.Abs(vertex.Position.Y - CurtainTop) < 0.025f));
+
+    private void StartTruckCurtainPass(bool reverse)
+    {
+        ResetArena();
+        curtainTruckClearedAt = 0;
+        Truck truck = trucks[0];
+        truck.Body.Position = Physics(CurtainCenter + new Vector3(-7.5f, TruckCenterHeight, -0.46f));
+        truck.Body.Orientation = Physics(new Quaternion(Vector3.Up, reverse ? Mathf.Pi * 0.5f : -Mathf.Pi * 0.5f));
+        truck.Body.Velocity = Physics(Vector3.Right * (reverse ? 5.8f : 14.4f));
+        truck.Body.SetActivationState(true);
+        driving = truck;
+        scriptedDrive = new DrivingInput(reverse ? -1 : 1, 0, false);
+    }
+
+    private bool CheckTruckCurtainPass()
+    {
+        Truck truck = trucks[0];
+        float deflection = curtain.Max(panel => panel.Body.Vertices.Max(vertex =>
+            Mathf.Abs(vertex.Position.X - CurtainCenter.X)));
+        curtainMaxDeflection = Mathf.Max(curtainMaxDeflection, deflection);
+        if (!float.IsFinite(deflection) || deflection > CurtainLength + 0.65f || !CurtainPinsHeld())
+        {
+            CurtainSmokeFailure($"Truck pulled the curtain out of shape: peak deflection {curtainMaxDeflection:F2} m.");
+            return false;
+        }
+
+        if (curtainTruckClearedAt == 0)
+        {
+            if (truck.Body.Position.X > CurtainCenter.X + 2.6f && truck.Body.Velocity.X > 3.5f && truck.Frame.Basis.Y.Y > 0.95f)
+            {
+                curtainTruckClearedAt = clock;
+                scriptedDrive = new DrivingInput(0, 0, true);
+            }
+            else if (clock > 2.3f)
+                CurtainSmokeFailure($"Truck did not clear the curtain: position {truck.Frame.Origin}.");
+            return false;
+        }
+
+        if (clock < curtainTruckClearedAt + 3.75f) return false;
+        if (curtainMaxDeflection > 1.15f && deflection < 0.78f) return true;
+        CurtainSmokeFailure($"Curtain did not flex and settle behind the truck: peak {curtainMaxDeflection:F2} m, settled {deflection:F2} m.");
+        return false;
     }
 
     private void CurtainSmokeFailure(string message)

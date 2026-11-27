@@ -28,11 +28,12 @@ public partial class Faultline
         public Node3D? Visual;
     }
 
-    private sealed class Truck(int number, RigidBody body, Node3D visual, Transform3D spawn)
+    private sealed class Truck(int number, RigidBody body, RigidBody curtainInteractor, Node3D visual, Transform3D spawn)
     {
         public readonly int Number = number;
         public readonly string Name = $"Yard Tractor {number:00}";
         public readonly RigidBody Body = body;
+        public readonly RigidBody CurtainInteractor = curtainInteractor;
         public readonly Node3D Visual = visual;
         public readonly Transform3D Spawn = spawn;
         public readonly TruckWheel[] Wheels =
@@ -80,7 +81,7 @@ public partial class Faultline
         body.Friction = 0.52f;
         body.Restitution = 0.04f;
         var visual = new Node3D { Transform = pose };
-        var truck = new Truck(number, body, visual, pose);
+        var truck = new Truck(number, body, BuildTruckCurtainInteractor(body), visual, pose);
         visual.Name = truck.Name;
         dockyard.AddChild(visual);
         body.Tag = truck;
@@ -104,6 +105,11 @@ public partial class Faultline
         {
             bool occupied = truck == driving;
             RigidBody body = truck.Body;
+            RigidBody interactor = truck.CurtainInteractor;
+            if (interactor.Position != body.Position) interactor.Position = body.Position;
+            if (interactor.Orientation != body.Orientation) interactor.Orientation = body.Orientation;
+            interactor.Velocity = body.Velocity;
+            interactor.AngularVelocity = body.AngularVelocity;
             truck.ApproachVelocity = View(body.Velocity);
             if (!body.IsActive)
             {

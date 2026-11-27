@@ -97,7 +97,9 @@ public partial class Faultline
         smokeGuard = AddGuard(probeStart, new Vector3(2.08f, 0, 13.92f), new Vector3(3.0f, 0, 11.0f));
         AddGuard(new(-5.62f, 0, 26.55f), new(-2.2f, 0, 22.02f), new(-9.0f, 0, 21.44f));
         AddGuard(new(-33.95f, 0, 16.15f), new(-33.27f, 0, 6.72f), new(-34.02f, 0, -4.45f));
-        AddGuard(new(30.75f, 0, 6.9f), new(34.08f, 0, 11.78f), new(36.25f, 0, 2.65f));
+        // Keep the curtain test lane clear of a separate truck impact.
+        if (!curtainSmoke)
+            AddGuard(new(30.75f, 0, 6.9f), new(34.08f, 0, 11.78f), new(36.25f, 0, 2.65f));
         AddGuard(new(2.1f, 0, -13.51f), new(-1.3f, 0, -18.62f), new(2.04f, 0, -18.19f));
         AddGuard(new(21.95f, 0, 23.26f), new(20.85f, 0, 14.08f), new(19.45f, 0, 1.64f));
     }
