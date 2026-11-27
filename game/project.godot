@@ -1,0 +1,157 @@
+config_version=5
+
+[application]
+
+config/name="Breakwater"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.6", "C#", "Forward Plus")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.016, 0.027, 0.039, 1)
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=1000
+window/stretch/mode="canvas_items"
+
+[dotnet]
+
+project/assembly_name="Faultline"
+
+[input]
+
+ui_accept={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194309), Object(InputEventKey,"keycode":4194310), Object(InputEventKey,"keycode":32), Object(InputEventJoypadButton,"device":-1,"button_index":0)]
+}
+ui_cancel={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194305), Object(InputEventJoypadButton,"device":-1,"button_index":1)]
+}
+move_left={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":65), Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":-1.0)]
+}
+move_right={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":68), Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":1.0)]
+}
+move_forward={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":87), Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":-1.0)]
+}
+move_back={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":83), Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":1.0)]
+}
+look_left={
+"deadzone": 0.18,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":-1.0)]
+}
+look_right={
+"deadzone": 0.18,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":1.0)]
+}
+look_up={
+"deadzone": 0.18,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":-1.0)]
+}
+look_down={
+"deadzone": 0.18,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":1.0)]
+}
+sprint={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194325), Object(InputEventJoypadButton,"device":-1,"button_index":7)]
+}
+jump_brake={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":32), Object(InputEventJoypadButton,"device":-1,"button_index":0)]
+}
+fire={
+"deadzone": 0.42,
+"events": [Object(InputEventMouseButton,"button_index":1), Object(InputEventJoypadMotion,"device":-1,"axis":5,"axis_value":1.0)]
+}
+focus_mouse={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":2)]
+}
+focus_pad={
+"deadzone": 0.37,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":4,"axis_value":1.0)]
+}
+toggle_focus={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":84), Object(InputEventJoypadButton,"device":-1,"button_index":1)]
+}
+reload={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":82), Object(InputEventJoypadButton,"device":-1,"button_index":2)]
+}
+interact={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":69), Object(InputEventJoypadButton,"device":-1,"button_index":3)]
+}
+grenade={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":71), Object(InputEventJoypadButton,"device":-1,"button_index":10)]
+}
+accelerate={
+"deadzone": 0.1,
+"events": [Object(InputEventKey,"physical_keycode":87), Object(InputEventJoypadMotion,"device":-1,"axis":5,"axis_value":1.0)]
+}
+reverse={
+"deadzone": 0.1,
+"events": [Object(InputEventKey,"physical_keycode":83), Object(InputEventJoypadMotion,"device":-1,"axis":4,"axis_value":1.0)]
+}
+survey={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":67), Object(InputEventJoypadButton,"device":-1,"button_index":4)]
+}
+rebuild={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194308), Object(InputEventJoypadButton,"device":-1,"button_index":14)]
+}
+toggle_timings={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194333), Object(InputEventJoypadButton,"device":-1,"button_index":13)]
+}
+switch_timings={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194335), Object(InputEventJoypadButton,"device":-1,"button_index":8)]
+}
+toggle_fps={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194334)]
+}
+pause={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194305), Object(InputEventJoypadButton,"device":-1,"button_index":6)]
+}
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="gl_compatibility"
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/positional_shadow/atlas_size=4096
+anti_aliasing/quality/use_debanding=true
+
+[shader_globals]
+
+presentation_time={
+"type": "float",
+"value": 0.0
+}
+rain_time={
+"type": "float",
+"value": 0.0
+}
+wind_travel={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+wind_velocity={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}

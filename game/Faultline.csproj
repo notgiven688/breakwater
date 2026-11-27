@@ -1,0 +1,16 @@
+<Project Sdk="Godot.NET.Sdk/4.6.3">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Jitter2" Version="2.15.0" />
+    <EmbeddedResource Include="ASSETS.md" LogicalName="Breakwater.Credits" />
+    <EmbeddedResource Include="assets/spas-12.LICENSE.txt" LogicalName="Breakwater.Notice.Spas12" />
+    <EmbeddedResource Include="assets/fonts/Barlow-OFL.txt" LogicalName="Breakwater.Notice.Barlow" />
+    <EmbeddedResource Include="assets/fonts/IBMPlex-OFL.txt" LogicalName="Breakwater.Notice.IBM" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dt07t5p24iwpg"
+path="res://.godot/imported/motion_blur.glsl-bd889690cbf66dad46a98c65dd342e15.res"
+
+[deps]
+
+source_file="res://motion_blur.glsl"
+dest_files=["res://.godot/imported/motion_blur.glsl-bd889690cbf66dad46a98c65dd342e15.res"]
+
+[params]
+

@@ -1,0 +1,13 @@
+layout(push_constant, std430) uniform BlurSettings {
+    vec4 frame;  // Resolution, shutter fraction, maximum span in pixels.
+    vec4 clip;   // Near and far planes.
+} settings;
+
+vec2 shutter_span(vec2 velocity, ivec2 pixel) {
+    // Godot provides previous UV minus current UV, with TAA jitter removed.
+    if (any(greaterThan(abs(velocity), vec2(0.7))) || any(isnan(velocity))) return vec2(0.0);
+    vec2 screen = (vec2(pixel) + 0.5 - settings.frame.xy * 0.5) / settings.frame.y;
+    float edge = smoothstep(0.055, 0.42, length(screen));
+    vec2 span = velocity * settings.frame.xy * settings.frame.z * mix(0.68, 1.0, edge);
+    return span * min(1.0, settings.frame.w / max(0.001, length(span)));
+}
